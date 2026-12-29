@@ -130,8 +130,10 @@ button:disabled{opacity:.35;cursor:default}
 <style>
 #foot{margin-top:56px;display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px;font-size:13px;color:var(--soft)}#foot button{min-height:44px;padding:0 10px}
 #foot p{width:100%;text-align:center}
+#foot:not(:has(button:not([hidden]))){margin-top:0}
+#who{display:block;width:max-content;margin:0 auto;padding:10px 24px 2px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 </style>
-  <footer id="foot"><button id="login" hidden>작가 로그인</button><button id="save" hidden>백업 저장</button><button id="load" hidden>백업 불러오기</button><button id="logout" hidden>로그아웃</button><input type="file" id="pack" accept=".json,application/json" hidden><p id="footmsg" role="status"></p></footer>
+  <footer id="foot"><button id="save" hidden>백업 저장</button><button id="load" hidden>백업 불러오기</button><button id="logout" hidden>로그아웃</button><input type="file" id="pack" accept=".json,application/json" hidden><p id="footmsg" role="status"></p></footer>
   <p id="me"><span id="who">지은이 태희</span><a href="mailto:musetaehui@gmail.com">musetaehui@gmail.com</a></p>
 </section>
 
@@ -1385,8 +1387,12 @@ if(hot?.ready)hot.ready(start);else start(hot?.data??{});
 /* 작가 로그인과 백업 */
 openCloud().then(c=>{
   const $=i=>document.getElementById(i),say=t=>$('footmsg').textContent=t,me=c.mine();
-  $('login').hidden=me;for(const i of['save','load','logout'])$(i).hidden=!me;
-  $('login').onclick=()=>{$('lerr').textContent='';$('ld').showModal()};$('lno').onclick=()=>$('ld').close();
+  for(const i of['save','load','logout'])$(i).hidden=!me;
+  /* 로그인 단추는 없다. 맨 아래 '지은이 태희'를 1.5초 꾹 누르면 로그인 창이 열린다 */
+  if(!me){let t=0,x=0,y=0;const w=$('who'),off=()=>clearTimeout(t);w.addEventListener('contextmenu',e=>e.preventDefault());
+    w.addEventListener('pointerdown',e=>{x=e.clientX;y=e.clientY;off();t=setTimeout(()=>{$('lerr').textContent='';if(!$('ld').open)$('ld').showModal()},1500)});
+    w.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>14)off()});for(const k of['pointerup','pointercancel','pointerleave'])w.addEventListener(k,off)}
+  $('lno').onclick=()=>$('ld').close();
   $('lf').onsubmit=async e=>{
     e.preventDefault();$('lok').disabled=true;$('lerr').textContent='';
     try{await c.U.signInWithEmailAndPassword(c.auth,$('lm').value.trim(),$('lp').value);$('lp').value='';
